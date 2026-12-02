@@ -1,0 +1,52 @@
+# ОТДЕЛЬНЫЙ сервис: деплой этого файла не затрагивает работающего бота (serverless.yml).
+# Деплой:  npx serverless deploy --config serverless.monitor.yml
+service: plektanBotMonitor
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  architecture: arm64
+  region: eu-north-1
+  timeout: 120
+  environment:
+    # Тестовый режим по умолчанию: пока не поставите false, никому ничего не отправляется.
+    MONITOR_DRY_RUN: ${param:dryRun, 'true'}
+    MONITOR_ENABLED: "true"
+    MONITOR_TABLE: ${self:service}-state
+    MONITOR_BOT_TOKEN: ${env:MONITOR_BOT_TOKEN, ''}
+    MONITOR_ADMIN_CHAT_ID: ${env:MONITOR_ADMIN_CHAT_ID, ''}
+    MONITOR_URL_OLX: ${env:MONITOR_URL_OLX, ''}
+    MONITOR_URL_REALTOR: ${env:MONITOR_URL_REALTOR, ''}
+    MONITOR_URL_DOMRIA: ${env:MONITOR_URL_DOMRIA, ''}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: [dynamodb:GetItem, dynamodb:PutItem]
+          Resource: !GetAtt StateTable.Arn
+
+package:
+  patterns:
+    - "!**"
+    - monitor/**
+    - "!monitor/test/**"
+    - package.json
+
+functions:
+  monitor:
+    handler: monitor/handler.handler
+    events:
+      - schedule: rate(30 minutes)
+
+resources:
+  Resources:
+    StateTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:service}-state
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - { AttributeName: source, AttributeType: S }
+        KeySchema:
+          - { AttributeName: source, KeyType: HASH }
