@@ -14,6 +14,38 @@ export const fetchHtml = async url => {
   return res.text();
 };
 
+const withPage = (url, param, n) => {
+  const u = new URL(url);
+  u.searchParams.set(param, String(n));
+  return u.toString();
+};
+
+/**
+ * Читает страницы 1..maxPages. Останавливается, когда страница не даёт новых объявлений.
+ * Ошибка на странице 2+ не отменяет то, что уже собрано (в память ничего не удаляется).
+ */
+export const collectListings = async (src, fetcher, maxPages = 5, log = console.log) => {
+  const all = new Map();
+  for (let page = 1; page <= maxPages; page += 1) {
+    let items;
+    try {
+      const url = page === 1 ? src.url : withPage(src.url, src.pageParam || "page", page);
+      items = extractListings(await fetcher(url), {
+        baseUrl: src.url,
+        linkPattern: src.linkPattern,
+      });
+    } catch (err) {
+      if (page === 1) throw err;
+      log(`${src.name}: сторінка ${page} недоступна (${err.message}), беру що є`);
+      break;
+    }
+    const before = all.size;
+    for (const it of items) if (!all.has(it.url)) all.set(it.url, it);
+    if (all.size === before) break; // новых нет — страницы кончились
+  }
+  return [...all.values()];
+};
+
 /**
  * Один проход по всем источникам. Ошибка одного источника не ломает остальные.
  * deps: { sources, storage, notify, fetchHtml, log }
@@ -24,6 +56,7 @@ export const runOnce = async ({
   notify,
   fetchHtml: fetcher = fetchHtml,
   log = console.log,
+  maxPages = 5,
 }) => {
   const report = [];
   for (const src of sources) {
@@ -32,11 +65,7 @@ export const runOnce = async ({
         log(`${src.name}: url не задан, пропускаю`);
         continue;
       }
-      const html = await fetcher(src.url);
-      const current = extractListings(html, {
-        baseUrl: src.url,
-        linkPattern: src.linkPattern,
-      });
+      const current = await collectListings(src, fetcher, maxPages, log);
 
       // Защита: пустой результат = скорее всего сайт изменился или заблокировал.
       // Состояние не трогаем, шлём предупреждение.

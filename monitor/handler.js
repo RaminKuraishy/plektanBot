@@ -19,6 +19,7 @@ export const handler = async () => {
     sources: getSources(),
     storage: new DynamoStorage(process.env.MONITOR_TABLE),
     notify,
+    maxPages: parseInt(process.env.MONITOR_MAX_PAGES || "5", 10),
   });
   return { dryRun, report };
 };

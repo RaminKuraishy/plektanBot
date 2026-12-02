@@ -143,3 +143,47 @@ test("run: если уведомление не ушло, состояние н�
   });
   assert.equal(JSON.stringify(storage.data), before);
 });
+
+import { collectListings } from "../run.js";
+
+const page = (...ids) =>
+  ids.map(i => `<a href="/d/uk/obyavlenie/kv-${i}.html">x</a><div>${i}0 000 $</div>`).join("");
+const psrc = { name: "OLX", url: "https://x/list/?a=1", linkPattern: "/obyavlenie/" };
+
+test("пагинация: собирает несколько страниц и останавливается, когда новых нет", async () => {
+  const calls = [];
+  const fetcher = async u => {
+    calls.push(u);
+    const p = new URL(u).searchParams.get("page");
+    if (!p || p === "1") return page(1, 2);
+    if (p === "2") return page(3, 4);
+    return page(3, 4); // дальше повтор — значит страницы кончились
+  };
+  const r = await collectListings(psrc, fetcher, 5, () => {});
+  assert.equal(r.length, 4);
+  assert.equal(calls.length, 3);
+  assert.ok(calls[1].includes("page=2") && calls[1].includes("a=1"));
+});
+
+test("пагинация: ограничена maxPages", async () => {
+  let n = 0;
+  const fetcher = async () => page(++n * 10, ++n * 10 + 1);
+  const r = await collectListings(psrc, fetcher, 2, () => {});
+  assert.equal(r.length, 4);
+});
+
+test("пагинация: ошибка на 2-й странице не теряет первую", async () => {
+  const fetcher = async u => {
+    if (u.includes("page=2")) throw new Error("HTTP 429");
+    return page(1, 2);
+  };
+  const r = await collectListings(psrc, fetcher, 5, () => {});
+  assert.equal(r.length, 2);
+});
+
+test("пагинация: ошибка на 1-й странице пробрасывается", async () => {
+  await assert.rejects(
+    collectListings(psrc, async () => { throw new Error("HTTP 403"); }, 5, () => {}),
+    /403/,
+  );
+});

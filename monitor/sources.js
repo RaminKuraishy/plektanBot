@@ -1,21 +1,23 @@
-// Три площадки. URL с фильтрами (ЖК Файна Таун, без комиссии) берутся из переменных окружения,
-// их вы копируете из адресной строки браузера после настройки фильтра на сайте.
-// linkPattern — по каким ссылкам узнаём объявление. ВАЖНО: шаблоны написаны по общим признакам
-// и ещё не проверены на живых страницах — см. monitor/README.md, шаг «Проверка на реальных страницах».
+// Три площадки. URL с фильтрами (ЖК Файна Таун, без комиссии) берутся из переменных окружения.
+// linkPattern — по каким ссылкам узнаём объявление (регулярное выражение).
+// Если на каком-то сайте найдено 0 или не то число, запустите `node monitor/cli.js --debug`
+// и пришлите вывод — шаблон подправим. Шаблон можно также задать без правки кода:
+// MONITOR_PATTERN_OLX / MONITOR_PATTERN_RIELTOR / MONITOR_PATTERN_DOMRIA в .env.
 export const getSources = (env = process.env) => [
   {
     name: "OLX",
     url: env.MONITOR_URL_OLX,
-    linkPattern: "/d/(uk/)?obyavlenie/|/d/uk/obyavlenie/|/obyavlenie/",
+    linkPattern: env.MONITOR_PATTERN_OLX || "/d/(uk/)?obyavlenie/|/obyavlenie/",
   },
   {
-    name: "Realtor",
-    url: env.MONITOR_URL_REALTOR,
-    linkPattern: "/realty-|/uk/realty|/realty/",
+    name: "Rieltor",
+    // MONITOR_URL_REALTOR принимается для совместимости со старым названием
+    url: env.MONITOR_URL_RIELTOR || env.MONITOR_URL_REALTOR,
+    linkPattern: env.MONITOR_PATTERN_RIELTOR || "/(flats|houses)-(sale|rent)/.+-[a-z]?\\d+/?$",
   },
   {
     name: "DOM.RIA",
     url: env.MONITOR_URL_DOMRIA,
-    linkPattern: "realty-.*\\d+\\.html",
+    linkPattern: env.MONITOR_PATTERN_DOMRIA || "realty-.*\\d+\\.html|/uk/realty-.*\\d+\\.html",
   },
 ];
