@@ -14,6 +14,8 @@ provider:
     CHAT_NYVKY: ${file(./serverless-env-production.yml):CHAT_NYVKY, ''}
     CHAT_MINSKY: ${file(./serverless-env-production.yml):CHAT_MINSKY, ''}
     CHAT_3: ${file(./serverless-env-production.yml):CHAT_3, ''}
+    CHAT_Sale: ${file(./serverless-env-production.yml):CHAT_Sale, ''}
+
     USERNAME_WHITELIST: ${file(./serverless-env-production.yml):USERNAME_WHITELIST, ''}
 
 
