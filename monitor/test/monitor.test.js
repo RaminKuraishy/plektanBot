@@ -199,3 +199,11 @@ test("цена находится, даже если на карточке не�
   assert.equal(r[0].currency, "UAH");
   assert.equal(r[1].price, 18000);
 });
+
+test("parsePrice: трёхзначная цена аренды в долларах и цифры из названия", () => {
+  assert.deepEqual(parsePrice("600 $"), { price: 600, currency: "USD" });
+  assert.deepEqual(parsePrice("Оренда 2к | 750 $/місяць"), { price: 750, currency: "USD" });
+  assert.deepEqual(parsePrice("Квартира 2 | 52 500 $"), { price: 52500, currency: "USD" });
+  assert.deepEqual(parsePrice("1к, 36 м² | 25 000 грн."), { price: 25000, currency: "UAH" });
+  assert.deepEqual(parsePrice("договірна"), { price: null, currency: null });
+});
