@@ -36,7 +36,9 @@ export const extractListings = (html, { baseUrl, linkPattern }) => {
   hits.forEach((h, i) => {
     if (seen.has(h.key)) return;
     // цена ищется только между этой ссылкой и следующей ссылкой на объявление
-    const stop = Math.min(h.end + 2500, hits[i + 1] ? hits[i + 1].end : Infinity);
+    // (повторные ссылки на то же объявление — картинка, заголовок — границей не считаются)
+    const next = hits.slice(i + 1).find(x => x.key !== h.key);
+    const stop = Math.min(h.end + 2500, next ? next.end : Infinity);
     const chunk = html.slice(h.end, stop).replace(/<[^>]+>/g, " | ");
     seen.set(h.key, { url: h.key, ...parsePrice(chunk) });
   });

@@ -187,3 +187,15 @@ test("пагинация: ошибка на 1-й странице пробрас
     /403/,
   );
 });
+
+test("цена находится, даже если на карточке несколько ссылок на одно объявление", () => {
+  const card = (id, price) =>
+    `<div><a href="/d/uk/obyavlenie/kv-${id}.html"><img src="p.jpg"></a>` +
+    `<a href="/d/uk/obyavlenie/kv-${id}.html"><h4>Оренда ${id}к квартири</h4></a>` +
+    `<p data-testid="ad-price">${price} грн.</p></div>`;
+  const r = extractListings(card(1, "22 500") + card(2, "18 000"), opts);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].price, 22500);
+  assert.equal(r[0].currency, "UAH");
+  assert.equal(r[1].price, 18000);
+});
